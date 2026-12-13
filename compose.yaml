@@ -1,0 +1,52 @@
+name: api-testing-practice
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: practice
+      POSTGRES_USER: practice
+      POSTGRES_PASSWORD: practice_local
+      TZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U practice -d practice"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  python-tests:
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      BASE_URL: ${BASE_URL:-https://futuramaapi.com/}
+      API_TIMEOUT: ${API_TIMEOUT:-10}
+      DATABASE_URL: postgresql://practice:practice_local@db:5432/practice
+      COMPARISON_ID: ${COMPARISON_ID:-manual}
+      COVERAGE_FILE: /artifacts/python/.coverage
+    volumes:
+      - ./artifacts:/artifacts
+  java-tests:
+    build:
+      context: .
+      dockerfile: docker/java.Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      BASE_URL: ${BASE_URL:-https://futuramaapi.com/}
+      API_TIMEOUT: ${API_TIMEOUT:-10}
+      JDBC_URL: jdbc:postgresql://db:5432/practice
+      DB_USER: practice
+      DB_PASSWORD: practice_local
+      COMPARISON_ID: ${COMPARISON_ID:-manual}
+      CATALOGUE_PATH: /app/docs/test_cases.json
+      RESULTS_DIR: /artifacts/java
+    volumes:
+      - ./artifacts:/artifacts
+volumes:
+  pgdata:

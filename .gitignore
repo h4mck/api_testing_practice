@@ -1,0 +1,12 @@
+.venv/
+.env
+.idea/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+artifacts/
+allure-results/
+allure-report/
+java/target/
+.coverage*
+.ruff_cache/

@@ -1,0 +1,856 @@
+{
+  "schema_version": "1.0",
+  "catalogue_version": "1.0",
+  "source": {
+    "swagger_url": "https://futuramaapi.com/swagger",
+    "openapi_url": "https://futuramaapi.com/openapi.json",
+    "api_version": "1.13.14",
+    "snapshot": "docs/reference/futurama-openapi.json",
+    "sha256": "303393237f8c172470f9a66da02e809d84dc6c1976fef18f706aeec3f1ab908c"
+  },
+  "cases": [
+    {
+      "case_id": "TC-001",
+      "case_version": "1.0",
+      "title": "Получение существующего персонажа по ID",
+      "origin": "existing",
+      "requirement_id": "REQ-001",
+      "component": "characters",
+      "test_type": "positive",
+      "technique": "классы эквивалентности",
+      "priority": "high",
+      "objective": "Получение существующего персонажа по ID",
+      "rationale": "Проверка основного успешного пути и соответствия ответа запрошенному ресурсу; два набора эталонных данных одного кейса.",
+      "preconditions": [
+        "В эталонных данных существуют ID 1 и 16 с указанными именами."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/characters/{character_id}",
+          "path_parameters": {
+            "character_id": "<character_id из варианта>"
+          },
+          "query": {},
+          "json": null,
+          "expected_status": 200
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "fry",
+          "parameters": {
+            "character_id": 1,
+            "character_name": "Philip J. Fry"
+          }
+        },
+        {
+          "variant_id": "bender",
+          "parameters": {
+            "character_id": 16,
+            "character_name": "Bender Bending Rodríguez"
+          }
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 200 и JSON.",
+        "id равен запрошенному character_id; name равен имени варианта.",
+        "Проверки общего контракта персонажа CHAR-RESPONSE."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_characters.py",
+      "automation_function": "test_get_character_by_id",
+      "spec_refs": [
+        "#/paths/~1api~1characters~1{character_id}/get",
+        "#/components/schemas/GetCharacterResponse"
+      ]
+    },
+    {
+      "case_id": "TC-002",
+      "case_version": "1.0",
+      "title": "Получение отсутствующего персонажа",
+      "origin": "existing",
+      "requirement_id": "REQ-002",
+      "component": "characters",
+      "test_type": "negative",
+      "technique": "классы эквивалентности",
+      "priority": "high",
+      "objective": "Получение отсутствующего персонажа",
+      "rationale": "Отделяет отсутствие ресурса от ошибки формата ID. Число 0 допустимо по типу пути, но не соответствует эталонной записи.",
+      "preconditions": [
+        "Персонаж с ID 0 отсутствует в эталонных данных."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/characters/0",
+          "path_parameters": {},
+          "query": {},
+          "json": null,
+          "expected_status": 404
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 404 и JSON.",
+        "detail == \"Character not found\"."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_characters.py",
+      "automation_function": "test_negative_get_character_by_id",
+      "spec_refs": [
+        "#/paths/~1api~1characters~1{character_id}/get/responses/404",
+        "#/components/schemas/NotFoundResponse"
+      ]
+    },
+    {
+      "case_id": "TC-003",
+      "case_version": "1.0",
+      "title": "Получение первой страницы с размером по умолчанию",
+      "origin": "existing",
+      "requirement_id": "REQ-003",
+      "component": "characters",
+      "test_type": "positive",
+      "technique": "классы эквивалентности",
+      "priority": "high",
+      "objective": "Получение первой страницы с размером по умолчанию",
+      "rationale": "Проверяет согласованность метаданных и элементов страницы без зависимости от точного общего числа персонажей.",
+      "preconditions": [
+        "API доступен по BASE_URL; ответ соответствует выбранной версии контракта."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/characters",
+          "path_parameters": {},
+          "query": {
+            "orderBy": "id",
+            "orderByDirection": "asc",
+            "page": 1,
+            "size": 50
+          },
+          "json": null,
+          "expected_status": 200
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 200 и JSON.",
+        "Проверки общего контракта страницы PAGE-RESPONSE для page=1 и size=50.",
+        "Все элементы соответствуют CHAR-RESPONSE; ID уникальны и упорядочены по возрастанию.",
+        "Число элементов равно min(50, total); при total >= 50 сохраняется исходная проверка 50 записей."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_characters.py",
+      "automation_function": "test_get_characters",
+      "spec_refs": [
+        "#/paths/~1api~1characters/get",
+        "#/components/schemas/Page_ListCharactersResponse_"
+      ]
+    },
+    {
+      "case_id": "TC-004",
+      "case_version": "1.0",
+      "title": "Получение случайного персонажа",
+      "origin": "existing",
+      "requirement_id": "REQ-004",
+      "component": "random",
+      "test_type": "positive",
+      "technique": "классы эквивалентности",
+      "priority": "medium",
+      "objective": "Получение случайного персонажа",
+      "rationale": "Успешный статус дополнен содержательными проверками контракта; случайность не проверяется нестабильным ожиданием конкретного значения.",
+      "preconditions": [
+        "В API существует хотя бы один персонаж."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/random/character",
+          "path_parameters": {},
+          "query": {},
+          "json": null,
+          "expected_status": 200
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 200 и JSON.",
+        "Ответ соответствует CHAR-RESPONSE.",
+        "Конкретный ID и отличие от предыдущего случайного ответа не требуются."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_random.py",
+      "automation_function": "test_get_random_character",
+      "spec_refs": [
+        "#/paths/~1api~1random~1character/get",
+        "#/components/schemas/GetRandomCharacterResponse"
+      ]
+    },
+    {
+      "case_id": "TC-005",
+      "case_version": "1.0",
+      "title": "Создание пользователя и поиск по username",
+      "origin": "existing",
+      "requirement_id": "REQ-005",
+      "component": "users",
+      "test_type": "positive",
+      "technique": "классы эквивалентности",
+      "priority": "high",
+      "objective": "Создание пользователя и поиск по username",
+      "rationale": "Проверяет связанный бизнес-сценарий записи и последующего чтения; UUID уменьшает риск конфликтов уникальности.",
+      "preconditions": [
+        "Регистрация на целевом API разрешена: для POST ожидается 201, а не документированный режим 403.",
+        "Сгенерированы независимые UUID_EMAIL и UUID_USERNAME по 32 шестнадцатеричных символа.",
+        "Сгенерированные email и username ранее не зарегистрированы."
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/users",
+          "path_parameters": {},
+          "query": {},
+          "json": {
+            "name": "Practice",
+            "surname": "Automation",
+            "middleName": "Test",
+            "email": "practice_<UUID_EMAIL>@example.com",
+            "username": "practice_<UUID_USERNAME>",
+            "password": "PracticeTest123!",
+            "isSubscribed": false
+          },
+          "expected_status": 201
+        },
+        {
+          "method": "GET",
+          "path": "/api/users",
+          "path_parameters": {},
+          "query": {
+            "query": "<username из POST>",
+            "page": 1,
+            "size": 50
+          },
+          "json": null,
+          "expected_status": 200
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Сгенерировать уникальные email и username; остальные поля взять из шаблона JSON.",
+        "Выполнить POST /api/users и проверить созданные данные.",
+        "Передать тот же username в query запроса GET /api/users.",
+        "Найти точное совпадение username и сравнить поля с POST-ответом."
+      ],
+      "expected_result": [
+        "POST возвращает HTTP 201 и JSON.",
+        "id — целое число; createdAt разбирается как ISO date-time.",
+        "email, username, name, surname, middleName, isSubscribed совпадают с отправленными значениями; isConfirmed имеет тип boolean.",
+        "GET возвращает HTTP 200 и PAGE-RESPONSE для page=1, size=50.",
+        "Найдена ровно одна запись с точным username; id, username, name, surname, isConfirmed совпадают с POST.",
+        "Email не проверяется в GET: схема ListUsersResponse не содержит этого поля."
+      ],
+      "postconditions": "В API остаётся один синтетический пользователь с isSubscribed=false. Автоматического удаления нет: Swagger описывает отдельную авторизованную операцию запроса удаления, а не простой DELETE; её в этот сценарий не включаем.",
+      "automation_file": "src/api/tests/test_users.py",
+      "automation_function": "test_post_user",
+      "spec_refs": [
+        "#/paths/~1api~1users/post",
+        "#/paths/~1api~1users/get",
+        "#/components/schemas/CreateUserRequest",
+        "#/components/schemas/CreateUserResponse",
+        "#/components/schemas/ListUsersResponse"
+      ]
+    },
+    {
+      "case_id": "TC-006",
+      "case_version": "1.0",
+      "title": "Отклонение нецелочисленного ID персонажа",
+      "origin": "new",
+      "requirement_id": "REQ-006",
+      "component": "characters",
+      "test_type": "negative",
+      "technique": "классы эквивалентности",
+      "priority": "medium",
+      "objective": "Отклонение нецелочисленного ID персонажа",
+      "rationale": "Представитель недопустимого класса входов: строка вместо integer; дополняет 404 для корректного по типу, но отсутствующего ID.",
+      "preconditions": [
+        "API доступен по BASE_URL; ответ соответствует выбранной версии контракта."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/characters/abc",
+          "path_parameters": {},
+          "query": {},
+          "json": null,
+          "expected_status": 422
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 422 и JSON.",
+        "Проверки VALIDATION-RESPONSE с loc == [\"path\", \"character_id\"]."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_characters.py",
+      "automation_function": "test_get_character_with_non_integer_id",
+      "spec_refs": [
+        "#/paths/~1api~1characters~1{character_id}/get/parameters/0/schema",
+        "#/components/schemas/HTTPValidationError"
+      ]
+    },
+    {
+      "case_id": "TC-007",
+      "case_version": "1.0",
+      "title": "Минимально допустимый размер страницы",
+      "origin": "new",
+      "requirement_id": "REQ-007",
+      "component": "characters",
+      "test_type": "positive",
+      "technique": "анализ граничных значений",
+      "priority": "medium",
+      "objective": "Минимально допустимый размер страницы",
+      "rationale": "Проверка нижней допустимой границы size=1 из Swagger.",
+      "preconditions": [
+        "В API существует хотя бы один персонаж."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/characters",
+          "path_parameters": {},
+          "query": {
+            "orderBy": "id",
+            "orderByDirection": "asc",
+            "page": 1,
+            "size": 1
+          },
+          "json": null,
+          "expected_status": 200
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 200; PAGE-RESPONSE для page=1, size=1.",
+        "total >= 1 и ровно один элемент; элемент соответствует CHAR-RESPONSE."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_characters.py",
+      "automation_function": "test_get_characters_with_minimum_page_size",
+      "spec_refs": [
+        "#/paths/~1api~1characters/get/parameters/7/schema"
+      ]
+    },
+    {
+      "case_id": "TC-008",
+      "case_version": "1.0",
+      "title": "Отсутствие пересечений между соседними страницами",
+      "origin": "new",
+      "requirement_id": "REQ-008",
+      "component": "characters",
+      "test_type": "positive",
+      "technique": "проверка связанного сценария",
+      "priority": "medium",
+      "objective": "Отсутствие пересечений между соседними страницами",
+      "rationale": "Обнаруживает игнорирование page, повтор страницы и ошибки границ пагинации.",
+      "preconditions": [
+        "В API не меньше десяти персонажей.",
+        "Между двумя запросами эталонный набор персонажей не изменяется."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/characters",
+          "path_parameters": {},
+          "query": {
+            "orderBy": "id",
+            "orderByDirection": "asc",
+            "page": 1,
+            "size": 5
+          },
+          "json": null,
+          "expected_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/characters",
+          "path_parameters": {},
+          "query": {
+            "orderBy": "id",
+            "orderByDirection": "asc",
+            "page": 2,
+            "size": 5
+          },
+          "json": null,
+          "expected_status": 200
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Запросить page=1, size=5, сортировку id asc.",
+        "Запросить page=2 с остальными теми же аргументами.",
+        "Проверить обе страницы и отношения между их ID."
+      ],
+      "expected_result": [
+        "Оба ответа — HTTP 200; PAGE-RESPONSE для соответствующих page и size=5.",
+        "total одинаков в обоих ответах и не меньше 10.",
+        "Все элементы соответствуют CHAR-RESPONSE; обе последовательности ID возрастают.",
+        "Наборы ID страниц не пересекаются; max(ID первой страницы) < min(ID второй)."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_characters.py",
+      "automation_function": "test_get_second_page_without_duplicate_characters",
+      "spec_refs": [
+        "#/paths/~1api~1characters/get",
+        "#/components/schemas/Page_ListCharactersResponse_"
+      ]
+    },
+    {
+      "case_id": "TC-009",
+      "case_version": "1.0",
+      "title": "Сортировка персонажей по ID по убыванию",
+      "origin": "new",
+      "requirement_id": "REQ-009",
+      "component": "characters",
+      "test_type": "positive",
+      "technique": "классы эквивалентности",
+      "priority": "high",
+      "objective": "Сортировка персонажей по ID по убыванию",
+      "rationale": "Проверяет недефолтную ветвь сортировки и обнаруживает ошибочные имена query-параметров клиента.",
+      "preconditions": [
+        "В API не меньше двух персонажей."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/characters",
+          "path_parameters": {},
+          "query": {
+            "orderBy": "id",
+            "orderByDirection": "desc",
+            "page": 1,
+            "size": 10
+          },
+          "json": null,
+          "expected_status": 200
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 200; PAGE-RESPONSE для page=1, size=10.",
+        "Элементы соответствуют CHAR-RESPONSE; получено хотя бы два элемента.",
+        "Последовательность ID равна её сортировке по убыванию; дубликатов нет."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_characters.py",
+      "automation_function": "test_get_characters_sorted_by_id_descending",
+      "spec_refs": [
+        "#/paths/~1api~1characters/get/parameters/3/schema",
+        "#/paths/~1api~1characters/get/parameters/4/schema"
+      ]
+    },
+    {
+      "case_id": "TC-010",
+      "case_version": "1.0",
+      "title": "Фильтрация персонажей по полу",
+      "origin": "new",
+      "requirement_id": "REQ-010",
+      "component": "characters",
+      "test_type": "positive",
+      "technique": "классы эквивалентности",
+      "priority": "medium",
+      "objective": "Фильтрация персонажей по полу",
+      "rationale": "Проверяет применение фильтра; значение запроса female пишется в нижнем регистре, ответ FEMALE — в верхнем.",
+      "preconditions": [
+        "В эталонных данных есть персонажи с gender=FEMALE."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/characters",
+          "path_parameters": {},
+          "query": {
+            "orderBy": "id",
+            "orderByDirection": "asc",
+            "page": 1,
+            "size": 10,
+            "gender": "female"
+          },
+          "json": null,
+          "expected_status": 200
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 200; PAGE-RESPONSE для page=1, size=10.",
+        "Список непуст; каждый элемент соответствует CHAR-RESPONSE и имеет gender == \"FEMALE\"."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_characters.py",
+      "automation_function": "test_filter_characters_by_gender",
+      "spec_refs": [
+        "#/paths/~1api~1characters/get/parameters/0/schema",
+        "#/components/schemas/CharacterGender"
+      ]
+    },
+    {
+      "case_id": "TC-011",
+      "case_version": "1.0",
+      "title": "Фильтрация персонажей по виду",
+      "origin": "new",
+      "requirement_id": "REQ-011",
+      "component": "characters",
+      "test_type": "positive",
+      "technique": "классы эквивалентности",
+      "priority": "medium",
+      "objective": "Фильтрация персонажей по виду",
+      "rationale": "Проверяет второй независимый фильтр и исключает ложный успех на пустом ответе.",
+      "preconditions": [
+        "В эталонных данных есть персонажи с species=ROBOT."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/characters",
+          "path_parameters": {},
+          "query": {
+            "orderBy": "id",
+            "orderByDirection": "asc",
+            "page": 1,
+            "size": 10,
+            "species": "robot"
+          },
+          "json": null,
+          "expected_status": 200
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 200; PAGE-RESPONSE для page=1, size=10.",
+        "Список непуст; каждый элемент соответствует CHAR-RESPONSE и имеет species == \"ROBOT\"."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_characters.py",
+      "automation_function": "test_filter_characters_by_species",
+      "spec_refs": [
+        "#/paths/~1api~1characters/get/parameters/2/schema",
+        "#/components/schemas/CharacterSpecies"
+      ]
+    },
+    {
+      "case_id": "TC-012",
+      "case_version": "1.0",
+      "title": "Отклонение номера страницы ниже минимума",
+      "origin": "new",
+      "requirement_id": "REQ-012",
+      "component": "characters",
+      "test_type": "negative",
+      "technique": "анализ граничных значений",
+      "priority": "high",
+      "objective": "Отклонение номера страницы ниже минимума",
+      "rationale": "Ближайшее недопустимое значение 0 ниже minimum=1.",
+      "preconditions": [
+        "API доступен по BASE_URL; ответ соответствует выбранной версии контракта."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/characters",
+          "path_parameters": {},
+          "query": {
+            "orderBy": "id",
+            "orderByDirection": "asc",
+            "page": 0,
+            "size": 50
+          },
+          "json": null,
+          "expected_status": 422
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 422 и JSON.",
+        "Проверки VALIDATION-RESPONSE с loc == [\"query\", \"page\"]."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_characters.py",
+      "automation_function": "test_reject_page_below_minimum",
+      "spec_refs": [
+        "#/paths/~1api~1characters/get/parameters/6/schema"
+      ]
+    },
+    {
+      "case_id": "TC-013",
+      "case_version": "1.0",
+      "title": "Отклонение размера страницы выше максимума",
+      "origin": "new",
+      "requirement_id": "REQ-013",
+      "component": "characters",
+      "test_type": "negative",
+      "technique": "анализ граничных значений",
+      "priority": "high",
+      "objective": "Отклонение размера страницы выше максимума",
+      "rationale": "Ближайшее недопустимое значение 101 выше maximum=100.",
+      "preconditions": [
+        "API доступен по BASE_URL; ответ соответствует выбранной версии контракта."
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/characters",
+          "path_parameters": {},
+          "query": {
+            "orderBy": "id",
+            "orderByDirection": "asc",
+            "page": 1,
+            "size": 101
+          },
+          "json": null,
+          "expected_status": 422
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 422 и JSON.",
+        "Проверки VALIDATION-RESPONSE с loc == [\"query\", \"size\"]."
+      ],
+      "postconditions": "Состояние сервера не изменяется.",
+      "automation_file": "src/api/tests/test_characters.py",
+      "automation_function": "test_reject_page_size_above_maximum",
+      "spec_refs": [
+        "#/paths/~1api~1characters/get/parameters/7/schema"
+      ]
+    },
+    {
+      "case_id": "TC-014",
+      "case_version": "1.0",
+      "title": "Отклонение регистрации с некорректным email",
+      "origin": "new",
+      "requirement_id": "REQ-014",
+      "component": "users",
+      "test_type": "negative",
+      "technique": "классы эквивалентности",
+      "priority": "high",
+      "objective": "Отклонение регистрации с некорректным email",
+      "rationale": "Проверяется недопустимый класс значений format=email при корректных остальных полях.",
+      "preconditions": [
+        "Сгенерирован уникальный username.",
+        "Остальные поля соответствуют CreateUserRequest."
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/users",
+          "path_parameters": {},
+          "query": {},
+          "json": {
+            "name": "Practice",
+            "surname": "Automation",
+            "middleName": "Test",
+            "email": "not-an-email",
+            "username": "practice_<UUID_USERNAME>",
+            "password": "PracticeTest123!",
+            "isSubscribed": false
+          },
+          "expected_status": 422
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 422 и JSON.",
+        "Проверки VALIDATION-RESPONSE с loc == [\"body\", \"email\"].",
+        "Отсутствие создания пользователя следует из отклонения запроса; отдельный поиск после 422 в этот кейс не входит."
+      ],
+      "postconditions": "Ожидается отсутствие нового пользователя; непосредственно проверяются статус и ошибка валидации.",
+      "automation_file": "src/api/tests/test_users.py",
+      "automation_function": "test_reject_user_with_invalid_email",
+      "spec_refs": [
+        "#/paths/~1api~1users/post/responses/422",
+        "#/components/schemas/CreateUserRequest/properties/email"
+      ]
+    },
+    {
+      "case_id": "TC-015",
+      "case_version": "1.0",
+      "title": "Отклонение регистрации с коротким паролем",
+      "origin": "new",
+      "requirement_id": "REQ-015",
+      "component": "users",
+      "test_type": "negative",
+      "technique": "анализ граничных значений",
+      "priority": "high",
+      "objective": "Отклонение регистрации с коротким паролем",
+      "rationale": "Проверяется ближайшая недопустимая длина 7 символов при корректных остальных полях.",
+      "preconditions": [
+        "Сгенерированы уникальные корректные email и username.",
+        "Остальные поля соответствуют CreateUserRequest."
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/users",
+          "path_parameters": {},
+          "query": {},
+          "json": {
+            "name": "Practice",
+            "surname": "Automation",
+            "middleName": "Test",
+            "email": "practice_<UUID_EMAIL>@example.com",
+            "username": "practice_<UUID_USERNAME>",
+            "password": "short12",
+            "isSubscribed": false
+          },
+          "expected_status": 422
+        }
+      ],
+      "variants": [
+        {
+          "variant_id": "default",
+          "parameters": {}
+        }
+      ],
+      "steps": [
+        "Подготовить перечисленные аргументы запроса.",
+        "Выполнить запрос и проверить HTTP-статус и Content-Type.",
+        "Проверить перечисленные свойства JSON-ответа."
+      ],
+      "expected_result": [
+        "HTTP 422 и JSON.",
+        "Проверки VALIDATION-RESPONSE с loc == [\"body\", \"password\"].",
+        "Длина отправленного пароля — 7 при minLength=8.",
+        "Отдельная проверка отсутствия пользователя после 422 в этот кейс не входит."
+      ],
+      "postconditions": "Ожидается отсутствие нового пользователя; непосредственно проверяются статус и ошибка валидации.",
+      "automation_file": "src/api/tests/test_users.py",
+      "automation_function": "test_reject_user_with_short_password",
+      "spec_refs": [
+        "#/paths/~1api~1users/post/responses/422",
+        "#/components/schemas/CreateUserRequest/properties/password"
+      ]
+    }
+  ]
+}
